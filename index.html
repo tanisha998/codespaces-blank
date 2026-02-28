@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>15‑Puzzle</title>
+<style>
+  body, html { height:100%; margin:0; display:flex; justify-content:center; align-items:center; font-family:sans-serif; background:#f0f0f5; }
+  #game { width:90vmin; max-width:400px; aspect-ratio:1/1; position:relative; }
+  .tile {
+    position:absolute; width:25%; height:25%;
+    display:flex; justify-content:center; align-items:center;
+    background:#4a90e2; color:#fff; font-size:2rem; cursor:pointer;
+    transition:top .2s, left .2s;
+    border-radius:4px; box-shadow:0 2px 5px rgba(0,0,0,.2);
+  }
+  .tile:hover { background:#357ab8; }
+  #controls { position:absolute; bottom:-3rem; left:0; width:100%; text-align:center; }
+  button { padding:.5rem 1rem; font-size:1rem; }
+  #moves { position:absolute; top:-3rem; left:0; width:100%; text-align:center; font-size:1.2rem; }
+  #message { position:absolute; top:40%; left:0; width:100%; text-align:center; font-size:2rem; color:#333; display:none; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="moves">Moves: <span id="count">0</span></div>
+  <div id="message">You won!</div>
+  <div id="controls"><button id="new">New Game</button></div>
+</div>
+<script>
+const size=4, total=size*size;
+let grid=[], emptyPos, moveCount=0;
+const game=document.getElementById('game');
+const countEl=document.getElementById('count');
+const msg=document.getElementById('message');
+
+function idx(r,c){return r*size+c;}
+function rc(i){return [Math.floor(i/size),i%size];}
+
+function createTiles(){
+  for(let i=1;i<total;i++){
+    const el=document.createElement('div');
+    el.className='tile'; el.textContent=i;
+    el.addEventListener('click',()=>handleClick(el));
+    game.appendChild(el);
+    grid.push(el);
+  }
+  grid.push(null); // empty slot at end
+}
+
+function positionAll(){
+  grid.forEach((el,i)=>{
+    if(!el) return;
+    const [r,c]=rc(i);
+    el.style.top=(r*25)+'%'; el.style.left=(c*25)+'%';
+  });
+}
+
+function handleClick(el){
+  const index=grid.indexOf(el);
+  tryMove(index);
+}
+
+function tryMove(index){
+  const [er,ec]=rc(emptyPos);
+  const [tr,tc]=rc(index);
+  const manh=Math.abs(er-tr)+Math.abs(ec-tc);
+  if(manh===1){ swap(index); }
+}
+
+function swap(i){
+  [grid[i],grid[emptyPos]]=[grid[emptyPos],grid[i]];
+  emptyPos=i; moveCount++; countEl.textContent=moveCount;
+  positionAll(); checkWin();
+}
+
+function shuffle(){
+  moveCount=0; countEl.textContent=0;
+  msg.style.display='none';
+  let steps=1000;
+  while(steps--) {
+    const [er,ec]=rc(emptyPos);
+    const neighbors=[];
+    if(er>0) neighbors.push(idx(er-1,ec));
+    if(er<size-1) neighbors.push(idx(er+1,ec));
+    if(ec>0) neighbors.push(idx(er,ec-1));
+    if(ec<size-1) neighbors.push(idx(er,ec+1));
+    swap(neighbors[Math.floor(Math.random()*neighbors.length)]);
+  }
+}
+
+function checkWin(){
+  for(let i=0;i<total-1;i++){
+    if(grid[i].textContent!=i+1) return;
+  }
+  msg.style.display='block';
+}
+
+function init(){
+  createTiles();
+  for(let i=0;i<total-1;i++) grid[i].textContent=i+1;
+  emptyPos=total-1;
+  positionAll();
+}
+
+document.getElementById('new').addEventListener('click',shuffle);
+init();
+shuffle();
+</script>
+</body>
+</html>
